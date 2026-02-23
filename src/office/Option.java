@@ -121,6 +121,15 @@ public enum Option {
             Service.printITCount();
         }
     },
+    CHECK_RESULTS {
+        String getText() {
+            return this.ordinal() + ".Проверить результаты удаления отдела";
+        }
+
+        void action() {
+            Service.checkResults();
+        }
+    },
     EXIT {
         String getText() {
             return this.ordinal() + ".Выход";

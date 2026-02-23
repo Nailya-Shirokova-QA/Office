@@ -89,4 +89,67 @@ public class Service {
             System.out.println("Ошибка: " + e.getMessage());
         }
     }
+    public static void checkResults() {
+        try (Connection con = DriverManager.getConnection("jdbc:h2:.\\Office")) {
+            Statement stmt = con.createStatement();
+
+            System.out.println("=== ПРОВЕРКА РЕЗУЛЬТАТОВ ===");
+
+            // 1. Проверяем, какие отделы остались
+            System.out.println("\n--- Отделы в базе ---");
+            ResultSet rs = stmt.executeQuery("SELECT * FROM Department");
+            while (rs.next()) {
+                System.out.println("ID: " + rs.getInt("ID") + ", Название: " + rs.getString("NAME"));
+            }
+
+            // 2. Проверяем, есть ли сотрудники с ID удалённого отдела (IT - ID=2)
+            System.out.println("\n--- Сотрудники с DepartmentID = 2 (IT) ---");
+            rs = stmt.executeQuery("SELECT * FROM Employee WHERE DepartmentID = 2");
+            if (!rs.next()) {
+                System.out.println("Сотрудников с DepartmentID=2 нет → требование выполнено");
+            } else {
+                do {
+                    System.out.println("ID: " + rs.getInt("ID") + ", Имя: " + rs.getString("NAME") +
+                            ", DepartmentID: " + rs.getInt("DepartmentID"));
+                } while (rs.next());
+                System.out.println("Найдены сотрудники с DepartmentID=2 → требование НЕ выполнено");
+            }
+
+            // 3. Проверяем всех сотрудников и их отделы
+            System.out.println("\n--- Все сотрудники и их отделы ---");
+            rs = stmt.executeQuery(
+                    "SELECT e.ID, e.NAME, e.DepartmentID, d.NAME as DepName " +
+                            "FROM Employee e LEFT JOIN Department d ON e.DepartmentID = d.ID"
+            );
+            while (rs.next()) {
+                String depName = rs.getString("DepName");
+                if (depName == null) {
+                    System.out.println("ID: " + rs.getInt("ID") + ", Имя: " + rs.getString("NAME") +
+                            ", DepartmentID: " + rs.getInt("DepartmentID") +
+                            " → СОТРУДНИК БЕЗ ОТДЕЛА!");
+                } else {
+                    System.out.println("ID: " + rs.getInt("ID") + ", Имя: " + rs.getString("NAME") +
+                            ", Отдел: " + depName);
+                }
+            }
+
+            // 4. Итоговый вердикт
+            System.out.println("\n=== ИТОГ ===");
+            rs = stmt.executeQuery(
+                    "SELECT COUNT(*) as cnt FROM Employee WHERE DepartmentID = 2"
+            );
+            rs.next();
+            int itEmployees = rs.getInt("cnt");
+
+            if (itEmployees == 0) {
+                System.out.println("✓ Требование ВЫПОЛНЕНО: сотрудников IT отдела нет");
+            } else {
+                System.out.println("✗ Требование НЕ ВЫПОЛНЕНО: осталось " + itEmployees +
+                        " сотрудников IT отдела");
+            }
+
+        } catch (SQLException e) {
+            System.out.println("Ошибка: " + e.getMessage());
+        }
+    }
 }
